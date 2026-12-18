@@ -35,9 +35,10 @@ changelog:
   sort: asc
   filters:
     exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
+      - "^Merge pull request"
+      - "^Merge branch"
+      - "^Merge remote-tracking branch"
+      - "^(docs|test|chore)(\\(.+\\))?!?:"
 
 # Homebrew tap — pushes Formula/swoop.rb to StreamlinedStartup/homebrew-tap using the
 # HOMEBREW_TAP_GITHUB_TOKEN secret (a PAT with Contents:write on that repo).
