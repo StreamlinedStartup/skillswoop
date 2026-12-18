@@ -929,6 +929,26 @@ func TestEngineStashNameClashLeftInPlace(t *testing.T) {
 	}
 }
 
+func TestEngineStashScansAgentsAndLegacyCodexDirs(t *testing.T) {
+	run, root, lib, _ := clashEnv(t)
+	home := filepath.Join(root, "home")
+	writeSkill(t, filepath.Join(home, ".agents"), "current", "In the Codex user dir.")
+	writeSkill(t, filepath.Join(home, ".codex"), "legacy", "In the legacy Codex dir.")
+
+	dry, err := run("stash", "--dry-run")
+	if err != nil || !strings.Contains(dry, "current") || !strings.Contains(dry, "legacy") {
+		t.Fatalf("dry run should list both Codex dirs: %v\n%s", err, dry)
+	}
+	if out, err := run("stash"); err != nil {
+		t.Fatalf("stash failed: %v\n%s", err, out)
+	}
+	for _, nm := range []string{"current", "legacy"} {
+		if _, err := os.Stat(filepath.Join(lib, nm, "SKILL.md")); err != nil {
+			t.Fatalf("%s should move into the Library: %v", nm, err)
+		}
+	}
+}
+
 func withoutEnv(env []string, key string) []string {
 	out := env[:0:0]
 	for _, kv := range env {

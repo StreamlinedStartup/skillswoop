@@ -12,7 +12,7 @@
 #   • Browse skills.sh         search the directory, add repos to favorites
 #   • Add a source             owner/repo | git URL | local path
 #   • Remove a source
-#   • Tidy global skills       MOVE existing ~/.claude & ~/.codex skills into
+#   • Tidy global skills       MOVE existing ~/.claude, ~/.agents & ~/.codex skills into
 #                              the library (one-time declutter; confirms first)
 #   • Default agents           view / change targets
 #
@@ -888,11 +888,11 @@ cmd_browse() {
   fi
 }
 
-# global skills dir for an agent (only the ones we'll touch when tidying)
+# global skills dirs for an agent, one per line (only the ones we'll touch when tidying)
 global_dir_for() {
   case "$1" in
     claude-code) printf '%s/.claude/skills\n' "$HOME" ;;
-    codex)       printf '%s/.codex/skills\n'  "$HOME" ;;
+    codex)       printf '%s/.agents/skills\n%s/.codex/skills\n' "$HOME" "$HOME" ;;   # current user dir, then legacy
     cursor)      printf '%s/.cursor/skills\n' "$HOME" ;;
     *) return 1 ;;
   esac
@@ -958,18 +958,20 @@ cmd_stash() {
 
 # every global entry Tidy would touch, as "path|name|agent|kind" (kind: link|dir)
 tidy_entries() {
-  local a dir e nm kind
+  local a dirs dir e nm kind
   for a in $(load_agents); do
-    dir="$(global_dir_for "$a")" || { printf '  %sskip %s (tidy not configured for it)%s\n' "$DIM" "$a" "$RST" >&2; continue; }
-    [ -d "$dir" ] || continue
-    for e in "$dir"/*; do                              # excludes dotfiles (.DS_Store/.system)
-      [ -e "$e" ] || [ -L "$e" ] || continue           # skip the no-match literal
-      nm="$(basename "$e")"
-      if   [ -L "$e" ]; then kind=link                 # a symlink (e.g. managed by another tool)
-      elif [ -d "$e" ] && [ -f "$e/SKILL.md" ]; then kind=dir
-      else continue; fi                                # not a skill — leave it alone
-      printf '%s|%s|%s|%s\n' "$e" "$nm" "$a" "$kind"
-    done
+    dirs="$(global_dir_for "$a")" || { printf '  %sskip %s (tidy not configured for it)%s\n' "$DIM" "$a" "$RST" >&2; continue; }
+    while IFS= read -r dir; do
+      [ -d "$dir" ] || continue
+      for e in "$dir"/*; do                            # excludes dotfiles (.DS_Store/.system)
+        [ -e "$e" ] || [ -L "$e" ] || continue         # skip the no-match literal
+        nm="$(basename "$e")"
+        if   [ -L "$e" ]; then kind=link               # a symlink (e.g. managed by another tool)
+        elif [ -d "$e" ] && [ -f "$e/SKILL.md" ]; then kind=dir
+        else continue; fi                              # not a skill — leave it alone
+        printf '%s|%s|%s|%s\n' "$e" "$nm" "$a" "$kind"
+      done
+    done <<< "$dirs"
   done
 }
 
@@ -1312,7 +1314,7 @@ cmd_menu() {
       "Browse skills.sh  (discover & remember new sources)" \
       "Add a source      (repo, URL, or local path)" \
       "Remove a source" \
-      "Tidy global skills (move ~/.claude & ~/.codex skills into the library)" \
+      "Tidy global skills (move ~/.claude, ~/.agents & ~/.codex skills into the library)" \
       "Default agents:   $(load_agents | tr '\n' ' ')" \
       "Quit" | menu1 "swoop")" || return 0
     case "$action" in
