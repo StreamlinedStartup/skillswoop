@@ -178,7 +178,7 @@ func actAgents(m *model) (tea.Model, tea.Cmd) {
 func actTidy(m *model) (tea.Model, tea.Cmd) {
 	m.prev = scMenu
 	m.screen = scConfirm
-	m.confirmMsg = "Move existing global ~/.claude & ~/.codex skills into the library?"
+	m.confirmMsg = "Move existing global ~/.claude, ~/.agents & ~/.codex skills into the library?"
 	m.confirmCmd = func(mm *model) tea.Cmd {
 		mm.busyTitle = "tidying global skills"
 		mm.screen = scRunning
